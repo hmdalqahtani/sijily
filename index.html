@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>سجلي</title>
+  <style>
+    :root {
+      --bg: #0d1210;
+      --card: #17201c;
+      --card-inner: #121815;
+      --border: #24352d;
+      --orange: #f97316;
+      --orange-hover: #ea580c;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #f43f5e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Arabic", "Segoe UI", "Geeza Pro", "Tahoma", sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.08), transparent 48%),
+                        radial-gradient(circle at 100% 45%, rgba(249, 115, 22, 0.06), transparent 40%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 14px 36px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translate(-50%, -20px);
+      background: #17201c;
+      border: 1px solid var(--emerald);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 16px rgba(16, 185, 129, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 999;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .app-header {
+      text-align: center;
+      padding: 4px 0 6px;
+    }
+    .app-header h1 {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(16, 185, 129, 0.25);
+    }
+    .app-header p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    }
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--orange);
+      color: #ffffff;
+      border-color: var(--orange);
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.3);
+    }
+    .btn-primary:hover { background: var(--orange-hover); border-color: var(--orange-hover); }
+    .btn-secondary {
+      background: var(--card-inner);
+      color: #f1f5f9;
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { background: #1d2924; }
+
+    .metrics-note {
+      font-size: 0.7rem;
+      color: var(--muted);
+      background: rgba(18, 24, 21, 0.7);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    .bw-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .bw-label { font-size: 0.8rem; font-weight: 700; color: #e2e8f0; flex: 1; }
+    .bw-label span { display: block; font-size: 0.65rem; color: var(--muted); font-weight: 500; }
+    .bw-input-wrap { display: flex; align-items: center; gap: 6px; }
+    .bw-input {
+      width: 78px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      color: var(--emerald-bright);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+    }
+    .bw-input:focus { border-color: var(--emerald); }
+    .bw-unit { font-size: 0.78rem; color: var(--muted); font-weight: 700; }
+
+    .smart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 390px) {
+      .smart-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .smart-card {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 3px;
+    }
+    .smart-card.live {
+      border-color: rgba(16, 185, 129, 0.55);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.16);
+    }
+    .smart-card.accent-orange.live {
+      border-color: rgba(249, 115, 22, 0.55);
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.18);
+    }
+    .smart-icon { font-size: 1.15rem; line-height: 1; }
+    .smart-label { font-size: 0.66rem; font-weight: 700; color: #cbd5e1; }
+    .smart-val { font-size: 0.92rem; font-weight: 800; color: #ffffff; font-variant-numeric: tabular-nums; }
+    .smart-def { font-size: 0.6rem; color: var(--muted); }
+
+    .timer-display {
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: #ffffff;
+      padding: 6px 0 14px;
+      direction: ltr;
+    }
+    .timer-actions { display: flex; gap: 8px; }
+    .timer-reset { width: auto; padding: 11px 16px; flex-shrink: 0; }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      background: var(--card-inner);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 9px 2px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--orange);
+      color: #ffffff;
+    }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .input, .textarea, .select {
+      width: 100%;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .input:focus, .textarea:focus, .select:focus { border-color: var(--emerald); }
+    .textarea { min-height: 76px; resize: vertical; }
+
+    .tri-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .two-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tri-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    .tri-box:focus-within { border-color: var(--emerald); }
+    .tri-label { font-size: 0.68rem; color: var(--emerald-bright); font-weight: 700; text-align: center; }
+    .tri-box input {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: #ffffff;
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 800;
+      font-family: inherit;
+      outline: none;
+    }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; }
+
+    .entry-list { display: flex; flex-direction: column; gap: 8px; }
+    .entry-item {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .entry-main { min-width: 0; flex: 1; }
+    .entry-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .entry-title { font-size: 0.9rem; font-weight: 700; color: #ffffff; word-break: break-word; }
+    .entry-badge {
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: var(--emerald-bright);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .entry-badge.bw {
+      border-color: rgba(249, 115, 22, 0.45);
+      color: #fb923c;
+      background: rgba(249, 115, 22, 0.12);
+    }
+    .entry-badge.cardio {
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .entry-detail { font-size: 0.76rem; color: var(--muted); margin-top: 3px; }
+    .entry-kcal { color: var(--orange); font-weight: 700; }
+    .del-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 6px;
+      cursor: pointer;
+    }
+    .del-btn:hover { color: var(--danger); background: rgba(244, 63, 94, 0.12); }
+    .empty-state {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding: 14px 8px;
+      background: var(--card-inner);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+
+    .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .cal-nav {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: #e4ebf0;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+    .cal-month { font-size: 0.96rem; font-weight: 800; color: #ffffff; }
+    .cal-weekdays, .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+    .cal-weekdays div { font-size: 0.72rem; color: var(--muted); padding: 4px 0 8px; font-weight: 700; }
+    .cal-day {
+      aspect-ratio: 1 / 1;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: #dce4ea;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .cal-day.empty { pointer-events: none; }
+    .cal-day.today { border-color: var(--orange); color: #ffffff; }
+    .cal-day.selected { background: var(--emerald); color: #052e1e; font-weight: 800; }
+    .cal-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--orange); }
+    .cal-day.selected .cal-dot { background: #052e1e; }
+
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+    .stat-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .stat-val { font-size: 1.15rem; font-weight: 800; color: var(--emerald-bright); }
+    .stat-lbl { font-size: 0.68rem; color: var(--muted); margin-top: 3px; }
+    .hidden { display: none !important; }
+
+    .quote-card {
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.11), rgba(249, 115, 22, 0.08));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 16px;
+      padding: 18px 16px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .quote-text {
+      font-size: 0.96rem;
+      font-weight: 800;
+      line-height: 1.85;
+      color: var(--emerald-bright);
+    }
+    .quote-accent {
+      color: var(--orange);
+      font-weight: 900;
+    }
+    .quote-sub {
+      margin-top: 8px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <main class="container">
+    <header class="app-header">
+      <h1>سجلي</h1>
+      <p id="todaySubtitle">الأحد، 20 ديسمبر 2026</p>
+    </header>
+
+    <!-- Smart Metrics Card -->
+    <section class="card" aria-label="المؤشرات الذكية">
+      <div class="card-title">
+        <span>مؤشرات ذكية (محسوبة تلقائياً)</span>
+        <span style="font-size:0.68rem;color:var(--emerald-bright);font-weight:600;">حديد + وزن جسم + كارديو</span>
+      </div>
+      <div class="metrics-note">تنبيه: القياسات والسعرات تقديرية للمقارنة والمتابعة وقد تختلف عن القياس الفعلي.</div>
+
+      <div class="bw-row">
+        <div class="bw-label">
+          وزن الجسم الحالي
+          <span>مرتبط تلقائياً بحجم وزن الجسم، الكارديو، والمشي</span>
+        </div>
+        <div class="bw-input-wrap">
+          <input id="bodyWeightInput" class="bw-input" type="number" step="0.5" min="30" max="250" inputmode="decimal" value="75" />
+          <span class="bw-unit">كجم</span>
+        </div>
+      </div>
+
+      <div class="smart-grid">
+        <div id="cardKcal" class="smart-card accent-orange">
+          <div class="smart-icon" aria-hidden="true">🔥</div>
+          <div class="smart-label">السعرات</div>
+          <div id="smartKcal" class="smart-val">0</div>
+          <div class="smart-def">إجمالي حرق اليوم</div>
+        </div>
+
+        <div id="cardTotalSets" class="smart-card">
+          <div class="smart-icon" aria-hidden="true">📦</div>
+          <div class="smart-label">إجمالي الجلسات</div>
+          <div id="smartTotalSets" class="smart-val">0 جلسة</div>
+          <div class="smart-def">حديد + وزن جسم</div>
+        </div>
+
+        <div id="cardBwReps" class="smart-card">
+          <div class="smart-icon" aria-hidden="true">🤸</div>
+          <div class="smart-label">عدات وزن الجسم</div>
+          <div id="smartBwReps" class="smart-val">0 عدة</div>
+          <div class="smart-def">مجموع عدات اليوم</div>
+        </div>
+
+        <div id="cardCardioMin" class="smart-card">
+          <div class="smart-icon" aria-hidden="true">🥊</div>
+          <div class="smart-label">كارديو اليوم</div>
+          <div id="smartCardioMin" class="smart-val">0 د</div>
+          <div class="smart-def">دقائق الكارديو المسجلة</div>
+        </div>
+
+        <div id="cardWalkToday" class="smart-card">
+          <div class="smart-icon" aria-hidden="true">🚶</div>
+          <div class="smart-label">مشي اليوم</div>
+          <div id="smartWalkToday" class="smart-val">0 كم</div>
+          <div class="smart-def">المسافة المسجلة</div>
+        </div>
+
+        <div id="card1RM" class="smart-card accent-orange">
+          <div class="smart-icon" aria-hidden="true">🏆</div>
+          <div class="smart-label">تقدير 1RM</div>
+          <div id="smart1RM" class="smart-val">0 كجم</div>
+          <div class="smart-def">أقصى رفعة حديد</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workout Timer Card -->
+    <section class="card" aria-label="مؤقت التمرين">
+      <div class="card-title"><span>مؤقت التمرين</span></div>
+      <div id="timerDisplay" class="timer-display">00:00:00</div>
+      <div class="timer-actions">
+        <button id="btnTimerToggle" type="button" class="btn btn-primary">ابدأ التمرين</button>
+        <button id="btnTimerReset" type="button" class="btn btn-secondary timer-reset hidden">تصفير</button>
+      </div>
+    </section>
+
+    <!-- Add Entry Card (5 tabs: حديد / وزن جسم / كارديو / مشي / ملاحظة) -->
+    <section class="card" aria-label="إضافة سجل">
+      <div class="card-title">
+        <span>إضافة</span>
+        <span id="addDateHint" style="font-size:0.74rem;color:var(--muted);font-weight:500;"></span>
+      </div>
+
+      <div class="segmented" role="tablist">
+        <button type="button" class="seg-btn active" data-tab="iron" role="tab" aria-selected="true">حديد</button>
+        <button type="button" class="seg-btn" data-tab="bodyweight" role="tab" aria-selected="false">وزن جسم</button>
+        <button type="button" class="seg-btn" data-tab="cardio" role="tab" aria-selected="false">كارديو</button>
+        <button type="button" class="seg-btn" data-tab="walk" role="tab" aria-selected="false">مشي</button>
+        <button type="button" class="seg-btn" data-tab="note" role="tab" aria-selected="false">ملاحظة</button>
+      </div>
+
+      <!-- Tab 1: تمارين الحديد -->
+      <div id="tabIron">
+        <div class="field">
+          <label for="ironName">اسم تمرين الحديد</label>
+          <input id="ironName" class="input" type="text" placeholder="مثال: بنش برس دمبل / سحب علوي" />
+        </div>
+        <div class="field">
+          <label for="ironMuscle">العضلة المستهدفة (معامل حرق خفيف)</label>
+          <select id="ironMuscle" class="select">
+            <option value="chest_shoulders">صدر / أكتاف (1.1x)</option>
+            <option value="legs">أرجل / مركّب (1.3x)</option>
+            <option value="back">ظهر (1.2x)</option>
+            <option value="arms">ذراعين / عزل (0.85x)</option>
+            <option value="core">بطن / كور (0.9x)</option>
+          </select>
+        </div>
+        <div class="tri-grid">
+          <div class="tri-box">
+            <span class="tri-label">الجلسات</span>
+            <input id="ironSets" type="number" min="1" inputmode="numeric" value="3" />
+          </div>
+          <div class="tri-box">
+            <span class="tri-label">العدات</span>
+            <input id="ironReps" type="number" min="1" inputmode="numeric" value="12" />
+          </div>
+          <div class="tri-box">
+            <span class="tri-label">إجمالي الوزن (كجم)</span>
+            <input id="ironWeight" type="number" min="0" step="0.5" inputmode="decimal" value="15" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: تمارين وزن الجسم (مرتبطة تلقائياً بوزن الجسم) -->
+      <div id="tabBodyweight" class="hidden">
+        <div class="field">
+          <label for="bwName">اسم تمرين وزن الجسم</label>
+          <input id="bwName" class="input" type="text" placeholder="مثال: ضغط / عقلة / سكوات" />
+        </div>
+        <div class="field">
+          <label for="bwMuscle">العضلة المستهدفة (معامل حرق خفيف)</label>
+          <select id="bwMuscle" class="select">
+            <option value="chest_shoulders">صدر / أكتاف (1.1x)</option>
+            <option value="legs">أرجل / مركّب (1.3x)</option>
+            <option value="back">ظهر (1.2x)</option>
+            <option value="arms">ذراعين / عزل (0.85x)</option>
+            <option value="core">بطن / كور (0.9x)</option>
+          </select>
+        </div>
+        <div class="two-grid">
+          <div class="tri-box">
+            <span class="tri-label">الجلسات</span>
+            <input id="bwSets" type="number" min="1" inputmode="numeric" value="3" />
+          </div>
+          <div class="tri-box">
+            <span class="tri-label">العدات</span>
+            <input id="bwReps" type="number" min="1" inputmode="numeric" value="12" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: كارديو -->
+      <div id="tabCardio" class="hidden">
+        <div class="field">
+          <label for="cardioType">نوع الكارديو</label>
+          <select id="cardioType" class="select">
+            <option value="stairs">الدرج (StairMaster)</option>
+            <option value="boxing">ملاكمة / كيس ملاكمة</option>
+            <option value="treadmill">تريد ميل (جري / مشي مائل)</option>
+            <option value="cycling">دراجة ثابتة</option>
+            <option value="swimming">سباحة</option>
+            <option value="rowing">تجديف</option>
+            <option value="hiit">HIIT</option>
+          </select>
+        </div>
+        <div id="cardioGrid" class="two-grid">
+          <div class="tri-box">
+            <span class="tri-label">المدة (دقيقة)</span>
+            <input id="cardioMinutes" type="number" min="1" inputmode="numeric" value="20" />
+          </div>
+          <div id="cardioDistanceBox" class="tri-box">
+            <span class="tri-label">المسافة (كم - اختياري)</span>
+            <input id="cardioDistance" type="number" min="0" step="0.1" inputmode="decimal" value="0" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: مشي -->
+      <div id="tabWalk" class="hidden">
+        <div class="field">
+          <label for="walkDistance">المسافة (كم)</label>
+          <input id="walkDistance" class="input" type="number" step="0.1" min="0" inputmode="decimal" placeholder="مثال: 3.5" />
+        </div>
+        <div class="field">
+          <label for="walkNote">الملاحظة</label>
+          <input id="walkNote" class="input" type="text" placeholder="مثال: مشي سريع بعد العصر" />
+        </div>
+      </div>
+
+      <!-- Tab 5: ملاحظة -->
+      <div id="tabNote" class="hidden">
+        <div class="field">
+          <label for="noteText">الملاحظة</label>
+          <textarea id="noteText" class="textarea" placeholder="اكتب ملاحظتك لليوم..."></textarea>
+        </div>
+      </div>
+
+      <button id="btnSave" type="button" class="btn btn-primary">حفظ</button>
+    </section>
+
+    <!-- Selected Day Summary -->
+    <section class="card" aria-label="سجل اليوم المحدد">
+      <div class="card-title">
+        <span id="selectedDayTitle">الأحد، 20 ديسمبر</span>
+        <span id="selectedDayCount" style="font-size:0.74rem;color:var(--muted);font-weight:600;">0 سجل</span>
+      </div>
+      <div id="dayEntriesList" class="entry-list"></div>
+    </section>
+
+    <!-- Calendar & Monthly Stats -->
+    <section class="card" aria-label="التقويم وملخص الشهر">
+      <div class="cal-header">
+        <button id="btnPrevMonth" type="button" class="cal-nav" aria-label="الشهر السابق">‹</button>
+        <div id="calMonthLabel" class="cal-month">ديسمبر 2026</div>
+        <button id="btnNextMonth" type="button" class="cal-nav" aria-label="الشهر التالي">›</button>
+      </div>
+
+      <div class="cal-weekdays" aria-hidden="true">
+        <div>س</div><div>ح</div><div>ن</div><div>ث</div><div>ر</div><div>خ</div><div>ج</div>
+      </div>
+
+      <div id="calGrid" class="cal-grid"></div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div id="statWalkKm" class="stat-val">0</div>
+          <div class="stat-lbl">كم مشي</div>
+        </div>
+        <div class="stat-box">
+          <div id="statWorkouts" class="stat-val">0</div>
+          <div class="stat-lbl">تمرين</div>
+        </div>
+        <div class="stat-box">
+          <div id="statMonthVol" class="stat-val" style="color:var(--orange);">0</div>
+          <div class="stat-lbl">حجم الحديد (كجم)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer Quote Card -->
+    <section class="quote-card" aria-label="مقولة تحفيزية">
+      <p class="quote-text">
+        «<span class="quote-accent">فشلك بالأمس</span> لا يعني عدم المحاولة مرة أخرى اليوم»
+      </p>
+      <div class="quote-sub">بالتوفيق يا وحش 💪🔥</div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "sijilli_offline_v12";
+      const BW_STORAGE_KEY = "sijilli_body_weight_v1";
+      const ARABIC_MONTHS = [
+        "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+        "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+      ];
+      const ARABIC_DAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+
+      const CARDIO_META = {
+        stairs: { label: "الدرج", met: 8.8 },
+        boxing: { label: "ملاكمة", met: 7.8 },
+        treadmill: { label: "تريد ميل", met: 7.0 },
+        cycling: { label: "دراجة ثابتة", met: 6.8 },
+        swimming: { label: "سباحة", met: 7.0 },
+        rowing: { label: "تجديف", met: 7.0 },
+        hiit: { label: "HIIT", met: 8.5 }
+      };
+
+      const MUSCLE_META = {
+        legs: { label: "أرجل / مركّب", factor: 1.3 },
+        back: { label: "ظهر", factor: 1.2 },
+        chest_shoulders: { label: "صدر / أكتاف", factor: 1.1 },
+        arms: { label: "ذراعين / عزل", factor: 0.85 },
+        core: { label: "بطن / كور", factor: 0.9 }
+      };
+
+      function toISO(date) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      }
+      function parseISO(iso) {
+        const [y, m, d] = iso.split("-").map(Number);
+        return new Date(y, m - 1, d);
+      }
+      function formatArabicDate(iso, includeYear) {
+        const dt = parseISO(iso);
+        const dayName = ARABIC_DAYS[dt.getDay()];
+        const monthName = ARABIC_MONTHS[dt.getMonth()];
+        return includeYear ? `${dayName}، ${dt.getDate()} ${monthName} ${dt.getFullYear()}` : `${dayName}، ${dt.getDate()} ${monthName}`;
+      }
+      function loadEntries() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          return Array.isArray(raw) ? raw : [];
+        } catch (e) { return []; }
+      }
+      function saveEntries() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); } catch (e) {}
+      }
+      function loadBodyWeight() {
+        const saved = parseFloat(localStorage.getItem(BW_STORAGE_KEY));
+        return Number.isFinite(saved) && saved >= 30 ? saved : 75;
+      }
+      function saveBodyWeight(w) {
+        try { localStorage.setItem(BW_STORAGE_KEY, String(w)); } catch (e) {}
+      }
+
+      const today = new Date();
+      const todayISO = toISO(today);
+      let entries = loadEntries();
+      let bodyWeight = loadBodyWeight();
+      let selectedISO = todayISO;
+      let viewYear = today.getFullYear();
+      let viewMonth = today.getMonth();
+      let activeTab = "iron";
+
+      let timerInterval = null;
+      let timerSeconds = 0;
+      let timerState = "idle";
+
+      const el = {
+        toast: document.getElementById("toast"),
+        todaySubtitle: document.getElementById("todaySubtitle"),
+        bodyWeightInput: document.getElementById("bodyWeightInput"),
+        timerDisplay: document.getElementById("timerDisplay"),
+        btnTimerToggle: document.getElementById("btnTimerToggle"),
+        btnTimerReset: document.getElementById("btnTimerReset"),
+        addDateHint: document.getElementById("addDateHint"),
+        segButtons: document.querySelectorAll(".seg-btn"),
+        tabIron: document.getElementById("tabIron"),
+        tabBodyweight: document.getElementById("tabBodyweight"),
+        tabCardio: document.getElementById("tabCardio"),
+        tabWalk: document.getElementById("tabWalk"),
+        tabNote: document.getElementById("tabNote"),
+        ironName: document.getElementById("ironName"),
+        ironMuscle: document.getElementById("ironMuscle"),
+        ironSets: document.getElementById("ironSets"),
+        ironReps: document.getElementById("ironReps"),
+        ironWeight: document.getElementById("ironWeight"),
+        bwName: document.getElementById("bwName"),
+        bwMuscle: document.getElementById("bwMuscle"),
+        bwSets: document.getElementById("bwSets"),
+        bwReps: document.getElementById("bwReps"),
+        cardioType: document.getElementById("cardioType"),
+        cardioGrid: document.getElementById("cardioGrid"),
+        cardioDistanceBox: document.getElementById("cardioDistanceBox"),
+        cardioMinutes: document.getElementById("cardioMinutes"),
+        cardioDistance: document.getElementById("cardioDistance"),
+        walkDistance: document.getElementById("walkDistance"),
+        walkNote: document.getElementById("walkNote"),
+        noteText: document.getElementById("noteText"),
+        btnSave: document.getElementById("btnSave"),
+        selectedDayTitle: document.getElementById("selectedDayTitle"),
+        selectedDayCount: document.getElementById("selectedDayCount"),
+        dayEntriesList: document.getElementById("dayEntriesList"),
+        btnPrevMonth: document.getElementById("btnPrevMonth"),
+        btnNextMonth: document.getElementById("btnNextMonth"),
+        calMonthLabel: document.getElementById("calMonthLabel"),
+        calGrid: document.getElementById("calGrid"),
+        statWalkKm: document.getElementById("statWalkKm"),
+        statWorkouts: document.getElementById("statWorkouts"),
+        statMonthVol: document.getElementById("statMonthVol"),
+        smartKcal: document.getElementById("smartKcal"),
+        smartTotalSets: document.getElementById("smartTotalSets"),
+        smartBwReps: document.getElementById("smartBwReps"),
+        smartCardioMin: document.getElementById("smartCardioMin"),
+        smartWalkToday: document.getElementById("smartWalkToday"),
+        smart1RM: document.getElementById("smart1RM"),
+        cardKcal: document.getElementById("cardKcal"),
+        cardTotalSets: document.getElementById("cardTotalSets"),
+        cardBwReps: document.getElementById("cardBwReps"),
+        cardCardioMin: document.getElementById("cardCardioMin"),
+        cardWalkToday: document.getElementById("cardWalkToday"),
+        card1RM: document.getElementById("card1RM")
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2600);
+      }
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function getIronVolume(item) {
+        if (item.type !== "iron") return 0;
+        return (Number(item.sets) || 0) * (Number(item.reps) || 0) * (Number(item.weight) || 0);
+      }
+
+      // Bodyweight volume directly linked to current bodyWeight
+      function getBodyweightVolume(item) {
+        if (item.type !== "bodyweight") return 0;
+        const sets = Number(item.sets) || 0;
+        const reps = Number(item.reps) || 0;
+        return sets * reps * (bodyWeight * 0.55);
+      }
+
+      function getEntryCalories(item) {
+        if (item.type === "walk") {
+          return (Number(item.distance) || 0) * bodyWeight * 0.72;
+        }
+        if (item.type === "iron") {
+          const sets = Number(item.sets) || 0;
+          const vol = getIronVolume(item);
+          const factor = (MUSCLE_META[item.muscle] || MUSCLE_META.chest_shoulders).factor;
+          return (sets * 3.5 + vol * 0.01) * factor;
+        }
+        if (item.type === "bodyweight") {
+          const sets = Number(item.sets) || 0;
+          const vol = getBodyweightVolume(item);
+          const factor = (MUSCLE_META[item.muscle] || MUSCLE_META.chest_shoulders).factor;
+          return (sets * 3 + vol * 0.01) * factor;
+        }
+        if (item.type === "cardio") {
+          const mins = Number(item.minutes) || 0;
+          const dist = Number(item.distance) || 0;
+          const meta = CARDIO_META[item.cardioType] || CARDIO_META.treadmill;
+          const baseKcal = meta.met * bodyWeight * (mins / 60);
+          const distBonus = dist > 0 ? dist * bodyWeight * 0.25 : 0;
+          return baseKcal + distBonus;
+        }
+        return 0;
+      }
+
+      function renderSmartMetrics() {
+        const dayItems = entries.filter((e) => e.date === selectedISO);
+        const dayIron = dayItems.filter((e) => e.type === "iron");
+        const dayBw = dayItems.filter((e) => e.type === "bodyweight");
+        const dayCardio = dayItems.filter((e) => e.type === "cardio");
+        const dayWalks = dayItems.filter((e) => e.type === "walk");
+
+        let ironVol = 0, totalSets = 0, bwReps = 0, cardioMin = 0, best1RM = 0, totalKcal = 0;
+
+        dayIron.forEach((w) => {
+          const sets = Number(w.sets) || 0;
+          const reps = Number(w.reps) || 0;
+          const weight = Number(w.weight) || 0;
+          totalSets += sets;
+          ironVol += getIronVolume(w);
+          totalKcal += getEntryCalories(w);
+          if (weight > 0 && reps > 0) {
+            const est = weight * (1 + reps / 30);
+            if (est > best1RM) best1RM = est;
+          }
+        });
+
+        dayBw.forEach((w) => {
+          const sets = Number(w.sets) || 0;
+          const reps = Number(w.reps) || 0;
+          totalSets += sets;
+          bwReps += sets * reps;
+          totalKcal += getEntryCalories(w);
+        });
+
+        let cardioWalkKm = 0;
+        dayCardio.forEach((c) => {
+          cardioMin += Number(c.minutes) || 0;
+          cardioWalkKm += Number(c.distance) || 0;
+          totalKcal += getEntryCalories(c);
+        });
+
+        let walkKm = cardioWalkKm;
+        dayWalks.forEach((w) => {
+          walkKm += Number(w.distance) || 0;
+          totalKcal += getEntryCalories(w);
+        });
+
+        totalKcal += (timerSeconds / 60) * 4.5;
+
+        el.smartKcal.innerHTML = `<bdi dir="ltr">${Math.round(totalKcal)} kcal</bdi>`;
+        el.cardKcal.classList.toggle("live", totalKcal > 0);
+        el.smartTotalSets.textContent = `${totalSets} جلسة`;
+        el.cardTotalSets.classList.toggle("live", totalSets > 0);
+        el.smartBwReps.textContent = `${bwReps} عدة`;
+        el.cardBwReps.classList.toggle("live", bwReps > 0);
+        el.smartCardioMin.textContent = `${cardioMin} د`;
+        el.cardCardioMin.classList.toggle("live", cardioMin > 0);
+        el.smartWalkToday.textContent = `${Number.isInteger(walkKm) ? walkKm : walkKm.toFixed(1)} كم`;
+        el.cardWalkToday.classList.toggle("live", walkKm > 0);
+        el.smart1RM.textContent = `${Math.round(best1RM)} كجم`;
+        el.card1RM.classList.toggle("live", best1RM > 0);
+      }
+
+      function formatHMS(sec) {
+        return `${String(Math.floor(sec / 3600)).padStart(2, "0")}:${String(Math.floor((sec % 3600) / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+      }
+
+      el.btnTimerToggle.addEventListener("click", () => {
+        if (timerState === "running") {
+          clearInterval(timerInterval);
+          timerState = "paused";
+          el.btnTimerToggle.textContent = "استئناف";
+          el.btnTimerReset.classList.remove("hidden");
+        } else {
+          timerState = "running";
+          el.btnTimerToggle.textContent = "إيقاف مؤقت";
+          el.btnTimerReset.classList.remove("hidden");
+          timerInterval = setInterval(() => {
+            timerSeconds++;
+            el.timerDisplay.textContent = formatHMS(timerSeconds);
+            renderSmartMetrics();
+          }, 1000);
+        }
+      });
+
+      el.btnTimerReset.addEventListener("click", () => {
+        clearInterval(timerInterval);
+        timerSeconds = 0;
+        timerState = "idle";
+        el.timerDisplay.textContent = "00:00:00";
+        el.btnTimerToggle.textContent = "ابدأ التمرين";
+        el.btnTimerReset.classList.add("hidden");
+        renderSmartMetrics();
+      });
+
+      el.bodyWeightInput.addEventListener("input", () => {
+        const val = parseFloat(el.bodyWeightInput.value);
+        if (Number.isFinite(val) && val >= 30 && val <= 250) {
+          bodyWeight = val;
+          saveBodyWeight(val);
+          renderAll();
+        }
+      });
+
+      function switchTab(tab) {
+        activeTab = tab;
+        el.segButtons.forEach((btn) => {
+          const match = btn.dataset.tab === tab;
+          btn.classList.toggle("active", match);
+          btn.setAttribute("aria-selected", String(match));
+        });
+        el.tabIron.classList.toggle("hidden", tab !== "iron");
+        el.tabBodyweight.classList.toggle("hidden", tab !== "bodyweight");
+        el.tabCardio.classList.toggle("hidden", tab !== "cardio");
+        el.tabWalk.classList.toggle("hidden", tab !== "walk");
+        el.tabNote.classList.toggle("hidden", tab !== "note");
+      }
+      el.segButtons.forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+      function saveEntry() {
+        let entry = null;
+        if (activeTab === "iron") {
+          const name = el.ironName.value.trim();
+          if (!name) { showToast("اكتب اسم تمرين الحديد أولاً"); el.ironName.focus(); return; }
+          entry = {
+            id: Date.now() + Math.floor(Math.random() * 1000),
+            date: selectedISO,
+            type: "iron",
+            name,
+            sets: Math.max(1, parseInt(el.ironSets.value, 10) || 1),
+            reps: Math.max(1, parseInt(el.ironReps.value, 10) || 1),
+            weight: Math.max(0, parseFloat(el.ironWeight.value) || 0),
+            muscle: el.ironMuscle.value
+          };
+          el.ironName.value = "";
+        } else if (activeTab === "bodyweight") {
+          const name = el.bwName.value.trim();
+          if (!name) { showToast("اكتب اسم تمرين وزن الجسم أولاً"); el.bwName.focus(); return; }
+          entry = {
+            id: Date.now() + Math.floor(Math.random() * 1000),
+            date: selectedISO,
+            type: "bodyweight",
+            name,
+            sets: Math.max(1, parseInt(el.bwSets.value, 10) || 1),
+            reps: Math.max(1, parseInt(el.bwReps.value, 10) || 1),
+            muscle: el.bwMuscle.value
+          };
+          el.bwName.value = "";
+        } else if (activeTab === "cardio") {
+          const mins = parseInt(el.cardioMinutes.value, 10) || 0;
+          if (mins <= 0) { showToast("أدخل مدة الكارديو بالدقائق"); return; }
+          const cType = el.cardioType.value;
+          const noDistance = cType === "boxing" || cType === "hiit";
+          entry = {
+            id: Date.now() + Math.floor(Math.random() * 1000),
+            date: selectedISO,
+            type: "cardio",
+            cardioType: cType,
+            minutes: mins,
+            distance: noDistance ? 0 : Math.max(0, parseFloat(el.cardioDistance.value) || 0)
+          };
+        } else if (activeTab === "walk") {
+          const km = parseFloat(el.walkDistance.value);
+          const note = el.walkNote.value.trim();
+          if ((!Number.isFinite(km) || km <= 0) && !note) { showToast("أدخل المسافة أو الملاحظة أولاً"); return; }
+          entry = { id: Date.now() + Math.floor(Math.random() * 1000), date: selectedISO, type: "walk", distance: Number.isFinite(km) && km > 0 ? km : 0, note };
+          el.walkDistance.value = ""; el.walkNote.value = "";
+        } else {
+          const text = el.noteText.value.trim();
+          if (!text) { showToast("اكتب الملاحظة أولاً"); el.noteText.focus(); return; }
+          entry = { id: Date.now() + Math.floor(Math.random() * 1000), date: selectedISO, type: "note", note: text };
+          el.noteText.value = "";
+        }
+        entries.unshift(entry);
+        saveEntries();
+        renderAll();
+        showToast("تم الحفظ بنجاح");
+      }
+
+      function deleteEntry(id) {
+        entries = entries.filter((e) => e.id !== id);
+        saveEntries();
+        renderAll();
+        showToast("تم حذف السجل");
+      }
+
+      function renderDaySummary() {
+        el.selectedDayTitle.textContent = formatArabicDate(selectedISO, false);
+        el.addDateHint.textContent = selectedISO === todayISO ? "اليوم" : selectedISO;
+        const dayItems = entries.filter((e) => e.date === selectedISO);
+        el.selectedDayCount.textContent = `${dayItems.length} سجل`;
+        if (!dayItems.length) {
+          el.dayEntriesList.innerHTML = `<div class="empty-state">لا توجد سجلات لهذا اليوم بعد.</div>`;
+          return;
+        }
+        el.dayEntriesList.innerHTML = dayItems.map((item) => {
+          const kcal = Math.round(getEntryCalories(item));
+          let title = "", detail = "", badge = "";
+          if (item.type === "walk") {
+            badge = `<span class="entry-badge">مشي</span>`;
+            title = item.distance > 0 ? `${item.distance} كم مشي` : "مشي";
+            detail = `${item.note ? escapeHtml(item.note) + " • " : ""}<span class="entry-kcal"><bdi>~${kcal} kcal</bdi> 🔥</span>`;
+          } else if (item.type === "iron") {
+            badge = `<span class="entry-badge">حديد</span>`;
+            title = escapeHtml(item.name);
+            const mIron = (MUSCLE_META[item.muscle] || MUSCLE_META.chest_shoulders).label;
+            detail = `${item.sets} جلسات × ${item.reps} عدات • إجمالي الوزن ${item.weight} كجم • ${mIron} • <span class="entry-kcal"><bdi>~${kcal} kcal</bdi> 🔥</span>`;
+          } else if (item.type === "bodyweight") {
+            badge = `<span class="entry-badge bw">وزن جسم</span>`;
+            title = escapeHtml(item.name);
+            const totalItemReps = (Number(item.sets) || 0) * (Number(item.reps) || 0);
+            const mBw = (MUSCLE_META[item.muscle] || MUSCLE_META.chest_shoulders).label;
+            detail = `${item.sets} جلسات × ${item.reps} عدات (${totalItemReps} عدة) • ${mBw} • <span class="entry-kcal"><bdi dir="ltr">~${kcal} kcal</bdi> 🔥</span>`;
+          } else if (item.type === "cardio") {
+            const meta = CARDIO_META[item.cardioType] || { label: "كارديو" };
+            badge = `<span class="entry-badge cardio">كارديو</span>`;
+            title = meta.label;
+            const distText = item.distance > 0 ? ` • ${item.distance} كم` : "";
+            detail = `${item.minutes} دقيقة${distText} • <span class="entry-kcal"><bdi>~${kcal} kcal</bdi> 🔥</span>`;
+          } else {
+            badge = `<span class="entry-badge">ملاحظة</span>`;
+            title = escapeHtml(item.note);
+            detail = "ملاحظة يومية";
+          }
+          return `
+            <div class="entry-item">
+              <div class="entry-main">
+                <div class="entry-top"><span class="entry-title">${title}</span>${badge}</div>
+                <div class="entry-detail">${detail}</div>
+              </div>
+              <button type="button" class="del-btn" data-del="${item.id}" aria-label="حذف">🗑️</button>
+            </div>`;
+        }).join("");
+        el.dayEntriesList.querySelectorAll("[data-del]").forEach((btn) => btn.addEventListener("click", () => deleteEntry(Number(btn.dataset.del))));
+      }
+
+      function renderCalendar() {
+        el.calMonthLabel.textContent = `${ARABIC_MONTHS[viewMonth]} ${viewYear}`;
+        const firstDay = new Date(viewYear, viewMonth, 1);
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        const startOffset = (firstDay.getDay() + 1) % 7;
+        const datesWithEntries = new Set(entries.map((e) => e.date));
+        let html = "";
+        for (let i = 0; i < startOffset; i++) html += `<div class="cal-day empty"></div>`;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          const cls = ["cal-day", iso === todayISO ? "today" : "", iso === selectedISO ? "selected" : ""].filter(Boolean).join(" ");
+          html += `<button type="button" class="${cls}" data-date="${iso}"><span>${d}</span>${datesWithEntries.has(iso) ? `<span class="cal-dot"></span>` : ""}</button>`;
+        }
+        el.calGrid.innerHTML = html;
+        el.calGrid.querySelectorAll("[data-date]").forEach((btn) => btn.addEventListener("click", () => { selectedISO = btn.dataset.date; renderAll(); }));
+
+        const prefix = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-`;
+        const monthItems = entries.filter((e) => e.date && e.date.startsWith(prefix));
+        const totalKm = monthItems.filter((e) => e.type === "walk").reduce((s, e) => s + (Number(e.distance) || 0), 0)
+          + monthItems.filter((e) => e.type === "cardio").reduce((s, e) => s + (Number(e.distance) || 0), 0);
+        const totalWorkouts = monthItems.filter((e) => e.type === "iron" || e.type === "bodyweight" || e.type === "cardio").length;
+        const totalIronVol = monthItems.filter((e) => e.type === "iron").reduce((s, e) => s + getIronVolume(e), 0);
+        el.statWalkKm.textContent = Number.isInteger(totalKm) ? totalKm : totalKm.toFixed(1);
+        el.statWorkouts.textContent = totalWorkouts;
+        el.statMonthVol.textContent = Math.round(totalIronVol);
+      }
+
+      function renderAll() { renderDaySummary(); renderCalendar(); renderSmartMetrics(); }
+
+      el.btnSave.addEventListener("click", saveEntry);
+      el.btnPrevMonth.addEventListener("click", () => { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar(); });
+      el.btnNextMonth.addEventListener("click", () => { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderCalendar(); });
+
+      function syncCardioDistanceVisibility() {
+        const hideDist = el.cardioType.value === "boxing" || el.cardioType.value === "hiit";
+        el.cardioDistanceBox.classList.toggle("hidden", hideDist);
+        el.cardioGrid.classList.toggle("two-grid", !hideDist);
+        if (hideDist) el.cardioDistance.value = "0";
+      }
+      el.cardioType.addEventListener("change", syncCardioDistanceVisibility);
+      syncCardioDistanceVisibility();
+
+      el.bodyWeightInput.value = bodyWeight;
+      el.todaySubtitle.textContent = formatArabicDate(todayISO, true);
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
