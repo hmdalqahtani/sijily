@@ -1265,57 +1265,61 @@
       }
 
       async function connectHeartRateWatch() {
-        showHrError("");
-        if (isConnecting) return;
+  showHrError("");
+  if (isConnecting) return;
 
-        if (!navigator.bluetooth) {
-          showHrError("المتصفح لا يدعم Web Bluetooth. استخدم Bluefy على آيفون أو Chrome/Edge على الكمبيوتر.");
-          return;
-        }
+  if (!navigator.bluetooth) {
+    showHrError("المتصفح لا يدعم Web Bluetooth. استخدم Bluefy على آيفون أو Chrome على أندرويد.");
+    return;
+  }
 
-        isConnecting = true;
-        el.btnConnect.disabled = true;
+  isConnecting = true;
+  el.btnConnect.disabled = true;
 
-        try {
-          stopSimulation();
+  try {
+    stopSimulation();
 
-          if (btDevice && btDevice.gatt && btDevice.gatt.connected) {
-            btDevice.gatt.disconnect();
-            await new Promise((r) => setTimeout(r, 400));
-          }
+    if (btDevice && btDevice.gatt) {
+      try { btDevice.gatt.disconnect(); } catch (_) {}
+      await new Promise((r) => setTimeout(r, 500));
+    }
 
-          setHrState("جاري البحث عن الساعة...", false);
-          btDevice = await navigator.bluetooth.requestDevice({
-            filters: [{ services: ["heart_rate"] }],
-            optionalServices: ["heart_rate", 0x180D]
-          });
+    setHrState("جاري البحث عن الساعة...", false);
+    btDevice = await navigator.bluetooth.requestDevice({
+      filters: [{ services: ["heart_rate"] }],
+      optionalServices: ["heart_rate", 0x180D]
+    });
 
-          btDevice.addEventListener("gattserverdisconnected", () => {
-            el.bpmCircle.classList.remove("active");
-            setHrState("انقطع الاتصال بالساعة", false);
-          });
+    btDevice.addEventListener("gattserverdisconnected", () => {
+      el.bpmCircle.classList.remove("active");
+      setHrState("انقطع الاتصال بالساعة", false);
+    });
 
-          const server = await btDevice.gatt.connect();
-          await new Promise((r) => setTimeout(r, 500));
+    const server = await btDevice.gatt.connect();
+    await new Promise((r) => setTimeout(r, 600));
 
-          const service = await server.getPrimaryService("heart_rate");
-          const char = await service.getCharacteristic("heart_rate_measurement");
-          await char.startNotifications();
+    const service = await server.getPrimaryService("heart_rate");
+    const char = await service.getCharacteristic("heart_rate_measurement");
+    await char.startNotifications();
 
-          char.addEventListener("characteristicvaluechanged", (e) => {
-            pushBpmReading(parseHeartRate(e.target.value));
-          });
+    char.addEventListener("characteristicvaluechanged", (e) => {
+      pushBpmReading(parseHeartRate(e.target.value));
+    });
 
-          setHrState("متصل ويستقبل قراءات ✅", true);
-          showToast("تم ربط الساعة بنجاح");
-        } catch (err) {
-          setHrState("غير متصل", false);
-          showHrError(err && err.message ? err.message : String(err));
-        } finally {
-          isConnecting = false;
-          el.btnConnect.disabled = false;
-        }
-      }
+    setHrState("متصل ويستقبل قراءات ✅", true);
+    showToast("تم ربط الساعة بنجاح");
+  } catch (err) {
+    if (btDevice && btDevice.gatt && btDevice.gatt.connected) {
+      try { btDevice.gatt.disconnect(); } catch (_) {}
+    }
+    setHrState("غير متصل", false);
+    const details = [err && err.name, err && err.code, err && err.message].filter(Boolean).join(" - ");
+    showHrError(details || String(err));
+  } finally {
+    isConnecting = false;
+    el.btnConnect.disabled = false;
+  }
+}
 
       async function scanAllNearbyDevices() {
         showHrError("");
